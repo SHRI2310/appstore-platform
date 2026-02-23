@@ -1,0 +1,453 @@
+{
+  "info": {
+    "name": "AppStore Platform API",
+    "_postman_id": "appstore-platform-v2",
+    "description": "Multi-Tenant App Store Platform — Production-Ready API Collection\n\n## Quick Start\n1. Import this collection\n2. Set `baseUrl` variable to `http://localhost:5000/api/v1`\n3. Run **Register** then **Login** — tokens auto-save\n4. All protected routes use `{{accessToken}}` automatically\n\n## Seeded Demo Accounts\n- Super Admin: `superadmin@appstore.com` / `Admin@1234`\n- Org Admin: `admin@horizon.com` / `Admin@1234`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",      "value": "http://localhost:5000/api/v1", "type": "string" },
+    { "key": "accessToken",  "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "userId",       "value": "", "type": "string" },
+    { "key": "orgId",        "value": "", "type": "string" },
+    { "key": "instituteId",  "value": "", "type": "string" },
+    { "key": "appId",        "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "❤️ Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:5000/health", "protocol": "http", "host": ["localhost"], "port": "5000", "path": ["health"] },
+            "description": "Verify server is running. No auth required."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth","register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Arjun Mehta\",\n  \"email\": \"arjun@example.com\",\n  \"password\": \"Admin@1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.success && r.data) {",
+            "  pm.collectionVariables.set('accessToken',  r.data.accessToken);",
+            "  pm.collectionVariables.set('refreshToken', r.data.refreshToken);",
+            "  pm.collectionVariables.set('userId',       r.data.user.id);",
+            "  console.log('✅ Tokens saved');",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@appstore.com\",\n  \"password\": \"Admin@1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth","me"] }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.success && r.data) pm.collectionVariables.set('accessToken', r.data.accessToken);"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/refresh", "host": ["{{baseUrl}}"], "path": ["auth","refresh"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏢 Organizations",
+      "item": [
+        {
+          "name": "Create Organization (Super Admin only)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.success && r.data) { pm.collectionVariables.set('orgId', r.data.id); console.log('✅ orgId saved:', r.data.id); }"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/organizations", "host": ["{{baseUrl}}"], "path": ["organizations"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Horizon Education Group\",\n  \"slug\": \"horizon-education\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Get All Organizations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/organizations?page=1&limit=10",
+              "host": ["{{baseUrl}}"], "path": ["organizations"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Get Organization by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/organizations/{{orgId}}", "host": ["{{baseUrl}}"], "path": ["organizations","{{orgId}}"] }
+          }
+        },
+        {
+          "name": "Update Organization",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/organizations/{{orgId}}", "host": ["{{baseUrl}}"], "path": ["organizations","{{orgId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Horizon Education Group (Updated)\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Add User to Organization",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/organizations/{{orgId}}/users", "host": ["{{baseUrl}}"], "path": ["organizations","{{orgId}}","users"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"role\": \"institute_admin\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏫 Institutes",
+      "item": [
+        {
+          "name": "Create Institute",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.success && r.data) { pm.collectionVariables.set('instituteId', r.data.id); console.log('✅ instituteId saved:', r.data.id); }"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/institutes", "host": ["{{baseUrl}}"], "path": ["institutes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Delhi Campus\",\n  \"slug\": \"delhi-campus\",\n  \"organizationId\": \"{{orgId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Get Institutes by Organization",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/institutes/by-org/{{orgId}}?page=1&limit=10",
+              "host": ["{{baseUrl}}"], "path": ["institutes","by-org","{{orgId}}"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Get Institute by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" },
+              { "key": "X-Institute-Id", "value": "{{instituteId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/institutes/{{instituteId}}", "host": ["{{baseUrl}}"], "path": ["institutes","{{instituteId}}"] }
+          }
+        },
+        {
+          "name": "Add User to Institute",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" },
+              { "key": "X-Institute-Id", "value": "{{instituteId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/institutes/{{instituteId}}/users", "host": ["{{baseUrl}}"], "path": ["institutes","{{instituteId}}","users"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"role\": \"user\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Apps",
+      "item": [
+        {
+          "name": "Create App",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const r = pm.response.json();",
+            "if (r.success && r.data) { pm.collectionVariables.set('appId', r.data.id); console.log('✅ appId saved:', r.data.id); }"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apps", "host": ["{{baseUrl}}"], "path": ["apps"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"EduTrack Pro\",\n  \"description\": \"Real-time student attendance and progress tracking.\",\n  \"category\": \"student\",\n  \"launch_url\": \"https://edutrack.example.com/launch\",\n  \"webhook_url\": \"https://webhook.site/your-unique-id\",\n  \"required_permissions\": [\"app.launch\", \"user.view\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "List Apps",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/apps?page=1&limit=10",
+              "host": ["{{baseUrl}}"], "path": ["apps"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "category", "value": "student", "disabled": true },
+                { "key": "search", "value": "edu", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get App by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/apps/{{appId}}", "host": ["{{baseUrl}}"], "path": ["apps","{{appId}}"] }
+          }
+        },
+        {
+          "name": "Update App",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apps/{{appId}}", "host": ["{{baseUrl}}"], "path": ["apps","{{appId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"EduTrack Pro v2\",\n  \"description\": \"Updated description.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Upload App Logo",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/apps/{{appId}}/logo", "host": ["{{baseUrl}}"], "path": ["apps","{{appId}}","logo"] },
+            "body": { "mode": "formdata", "formdata": [{ "key": "logo", "type": "file", "src": [] }] }
+          }
+        },
+        {
+          "name": "Install App for Institute ⭐",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" },
+              { "key": "X-Institute-Id", "value": "{{instituteId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apps/install", "host": ["{{baseUrl}}"], "path": ["apps","install"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appId\": \"{{appId}}\",\n  \"instituteId\": \"{{instituteId}}\",\n  \"settings\": {\n    \"themeColor\": \"#6366f1\",\n    \"apiKey\": \"institute-vendor-api-key\",\n    \"customOptions\": {\n      \"maxStudents\": 800,\n      \"language\": \"Hindi\",\n      \"enableNotifications\": true\n    }\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Get Installed Apps for Institute",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" },
+              { "key": "X-Institute-Id", "value": "{{instituteId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apps/installed/{{instituteId}}?page=1&limit=10",
+              "host": ["{{baseUrl}}"], "path": ["apps","installed","{{instituteId}}"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Reconfigure App Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" },
+              { "key": "X-Institute-Id", "value": "{{instituteId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apps/installed/{{instituteId}}/{{appId}}/settings",
+              "host": ["{{baseUrl}}"], "path": ["apps","installed","{{instituteId}}","{{appId}}","settings"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"settings\": {\n    \"themeColor\": \"#10b981\",\n    \"apiKey\": \"updated-key-xyz\",\n    \"customOptions\": {\n      \"maxStudents\": 1000,\n      \"enableNotifications\": false\n    }\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Launch App — Get JWT Token ⭐",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" },
+              { "key": "X-Institute-Id", "value": "{{instituteId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apps/{{appId}}/launch?instituteId={{instituteId}}",
+              "host": ["{{baseUrl}}"], "path": ["apps","{{appId}}","launch"],
+              "query": [{ "key": "instituteId", "value": "{{instituteId}}" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👥 Users",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users?page=1&limit=10",
+              "host": ["{{baseUrl}}"], "path": ["users"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/users/{{userId}}", "host": ["{{baseUrl}}"], "path": ["users","{{userId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔗 Webhooks",
+      "item": [
+        {
+          "name": "Get Webhook Logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Organization-Id", "value": "{{orgId}}" },
+              { "key": "X-Institute-Id", "value": "{{instituteId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/logs?page=1&limit=20",
+              "host": ["{{baseUrl}}"], "path": ["webhooks","logs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "appId", "value": "{{appId}}", "disabled": true },
+                { "key": "eventType", "value": "institute_app_installed", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
